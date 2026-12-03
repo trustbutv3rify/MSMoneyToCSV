@@ -327,6 +327,7 @@ class MoneyFile:
         for r in split_t.rows():
             parent = self.transactions.get(r.get("htrnParent"))
             child = self.transactions.pop(r.get("htrn"), None)
+
             if parent is None or child is None:
                 continue
             s = Split(r)
@@ -369,11 +370,24 @@ class MoneyFile:
 
     def transfer_or_category(self, t):
         """QIF 'L' value: a bracketed account for transfers, else the category."""
+
+        # Transfers take precedence over categories.
         if t.hacct_link not in (None, -1):
             other = self.accounts.get(t.hacct_link)
             if other is not None:
                 return "[%s]" % other.name
-        return self.category_path(t.hcat)
+
+         # Use the transaction's own category when available.
+        category = self.category_path(t.hcat)
+
+        # For split transactions with no parent category, use the first
+        # categorized split (ordered by iSplit).
+        if not category and t.splits:
+            for split in t.splits:
+                if split.category:
+                    return split.category
+
+        return category
 
     # -- QIF output ------------------------------------------------------
 
