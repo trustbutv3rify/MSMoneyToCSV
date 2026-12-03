@@ -1,7 +1,10 @@
+Certainly! Below is the complete README.md file in a formatted Markdown block that you can copy and paste into a `.md` file:
+
+---
 # MS Money to CSV Conversion Suite
 
 Converts a Microsoft Money `.mny` file to CSV files suitable for import into tools like PowerBI. 
-**Thanks to [@ThisNoName](https://github.com/ThisNoName) for his [running-out-of-money](https://github.com/ThisNoName/running-out-of-money) repo and the python-native foundational database work there** 
+**Thanks to [@ThisNoName](https://github.com/ThisNoName/running-out-of-money) for the python-native foundational database work** 
 
 *Note:  This code was supported and debugged with the help of AI.*
 
@@ -38,6 +41,7 @@ The conversion process involves three main steps:
 2. Use the GUI to:
     - Select the `.mny` file.
     - Choose the output directory.
+    - Choose transaction CSV output: summary, detailed, or both. 
     - Optionally, include raw table extraction.
 3. Click "Convert" to start the process.
 
@@ -69,7 +73,7 @@ python mny2qif_modified.py <MNY_FILE_PATH> [-o <OUTPUT_DIR>]
 - `<MNY_FILE_PATH>`: Path to the input `.mny` file.
 - `-o <OUTPUT_DIR>`: Output directory for the QIF files (default: current directory).
 
-### `QIFtoCSV_modified.py` (launches it's only Standalone GUI)
+### `QIFtoCSV_modified.py` (launches it's own Standalone GUI)
 
 ```bash
 python QIFtoCSV_modified.py
@@ -99,6 +103,9 @@ python compare_qifs.py <FILE1> <FILE2> -o <OUTPUT_DIR> [--strict]
 
 - **MNY File Path**: Browse and select the `.mny` file.
 - **Output Directory**: Browse and select the output directory for the converted files.
+- **Transaction output**: Summary, Detailed, or Both 
+  - Summary (default): One transaction per line, total amount.
+  - Detailed: Provides details on split transactions, will append '_Detailed' to CSV files.
 - **Include Raw Tables**: Option to extract raw tables for debugging.
 - **Convert**: Start the conversion process.
 

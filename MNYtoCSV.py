@@ -13,7 +13,7 @@
 ###               Retained the CLI usage for each individual file if full   ###
 ###               workflow is not desired                                   ###
 ###                                                                         ###
-###                                      trustbutv3ify - 2026/11/18         ###
+###                                      trustbutv3ify - 2026/12/03         ###
 ###############################################################################
 
 import os
@@ -65,7 +65,30 @@ class MoneyConverterApp:
         self.raw_tables_var = tk.BooleanVar(value=self.config_data.get('RAW_TABLES', 'FALSE').lower() == 'true')
         tk.Checkbutton(self.root, variable=self.raw_tables_var).grid(row=2, column=1, padx=10, pady=5)
 
-        tk.Button(self.root, text="Convert", command=self.convert).grid(row=3, column=0, columnspan=3, padx=10, pady=20)
+        tk.Button(self.root, text="Convert", command=self.convert).grid(row=5, column=0, columnspan=3, padx=10, pady=20)
+
+        # QIF to CSV output options
+        tk.Label(self.root, text="QIF to CSV Output:").grid(
+            row=3, column=0, padx=10, pady=5
+        )
+
+        self.summary_var = tk.BooleanVar(
+            value=self.config_data.get('QIF_SUMMARY', 'TRUE').lower() == 'true'
+        )
+        tk.Checkbutton(
+            self.root,
+            text="Summary",
+            variable=self.summary_var
+        ).grid(row=3, column=1, sticky='w', padx=10, pady=2)
+
+        self.detail_var = tk.BooleanVar(
+            value=self.config_data.get('QIF_DETAIL', 'FALSE').lower() == 'true'
+        )
+        tk.Checkbutton(
+            self.root,
+            text="Detailed",
+            variable=self.detail_var
+        ).grid(row=4, column=1, sticky='w', padx=10, pady=2)
 
     def browse_mny_file(self):
         file_path = filedialog.askopenfilename(filetypes=[("Money Files", "*.mny")])
@@ -81,14 +104,25 @@ class MoneyConverterApp:
         self.config_data['MNY_FILE_PATH'] = self.mny_file_path_var.get()
         self.config_data['OUTPUT_DIR'] = self.output_dir_var.get()
         self.config_data['RAW_TABLES'] = str(self.raw_tables_var.get()).upper()
+        self.config_data['QIF_SUMMARY'] = str(self.summary_var.get()).upper()
+        self.config_data['QIF_DETAIL'] = str(self.detail_var.get()).upper()
 
         if not self.validate_inputs():
             return
 
+        # Require at least one QIF-to-CSV output format.
+        if not self.summary_var.get() and not self.detail_var.get():
+            messagebox.showerror(
+                "Error",
+                "Select at least one QIF to CSV output format."
+            )
+            return
+        
         self.save_config()
 
         self.run_mny2qif()
         self.run_qif_to_csv()
+
         if self.config_data['RAW_TABLES'] == 'TRUE':
             self.run_extract_raw_tables()
 
@@ -123,12 +157,33 @@ class MoneyConverterApp:
         #from QIFtoCSV_modified import main as qif_to_csv_main
         #qif_to_csv_main(self.config_data['OUTPUT_DIR'], self.config_data['OUTPUT_DIR'])
         qif_dir = self.config_data['OUTPUT_DIR']
+
         qif_files = [os.path.join(qif_dir, f) for f in os.listdir(qif_dir) if f.endswith('.qif')]
+
         if qif_files:
             print(f"QIF Files to Convert: {qif_files}")
             qif_to_csv_main(qif_files=qif_files, csv_dir=qif_dir)
         else:
             print("No QIF files found in the output directory.")
+
+         # Build list of requested output formats.
+        output_modes = []
+
+        if self.summary_var.get():
+            output_modes.append('summary')
+
+        if self.detail_var.get():
+            output_modes.append('detailed')
+
+        # Run the converter once for each selected format.
+        for mode in output_modes:
+            print(f"\nGenerating {mode} CSV files...")
+
+            qif_to_csv_main(
+                qif_files=qif_files,
+                csv_dir=qif_dir,
+                mode=mode
+            )
 
     def run_extract_raw_tables(self):
         #from extract_raw_tables import extract_raw_tables
